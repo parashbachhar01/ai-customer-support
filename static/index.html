@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Customer Support</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f3f5f9;font-family:Arial,sans-serif;color:#172033}
+    .wrap{max-width:850px;margin:40px auto;padding:20px}.panel{background:white;border:1px solid #e3e7ef;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #1720330c}
+    header{padding:22px 25px;background:#172b4d;color:white}header h1{font-size:21px;margin:0 0 6px}header p{margin:0;color:#cbd5e1;font-size:13px}
+    #messages{height:440px;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+    .msg{max-width:82%;padding:12px 15px;border-radius:13px;line-height:1.45;font-size:14px;white-space:pre-wrap}
+    .user{align-self:flex-end;background:#dceafe}.bot{align-self:flex-start;background:#f0f2f6}
+    form{display:flex;gap:10px;padding:16px;border-top:1px solid #e8ebf1}
+    input{flex:1;padding:13px;border:1px solid #ccd3df;border-radius:9px;font-size:14px}
+    button{border:0;background:#2563eb;color:white;padding:0 22px;border-radius:9px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:#64748b;padding:0 18px 16px}
+    .meta{font-size:11px;color:#64748b;margin-top:5px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <header><h1>AI Customer Support</h1><p>Hybrid AI agent · Automated support workflows</p></header>
+    <div id="messages">
+      <div class="msg bot">Hello! I'm your customer support assistant. I can help with order tracking, delivery, payments, refunds, and product issues.<div class="meta">Customer Name: Ram </div></div>
+    </div>
+    <form id="chat-form">
+      <input id="message" placeholder="Describe your issue..." autocomplete="off" required />
+      <button id="send" type="submit">Send</button>
+    </form>
+    <div class="hint">Try: “Where is my order ORD-5001?” or “I want a refund.”</div>
+  </div>
+</div>
+<script>
+const form=document.getElementById('chat-form'), input=document.getElementById('message');
+const messages=document.getElementById('messages'), send=document.getElementById('send');
+function add(text,role,meta=''){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;el.appendChild(m)}messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();const message=input.value.trim();if(!message)return;
+  add(message,'user');input.value='';send.disabled=true;send.textContent='...';
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,customer_id:'CUST-1001'})});
+    const data=await res.json();if(!res.ok)throw new Error(data.detail||'Request failed');
+    add(data.reply, 'bot');
+  }catch(err){add('Sorry, something went wrong: '+err.message,'bot')}
+  finally{send.disabled=false;send.textContent='Send';input.focus()}
+});
+</script>
+</body>
+</html>
