@@ -19,11 +19,27 @@ def startup():
 
 @app.get("/")
 def home():
-    return FileResponse(BASE_DIR / "static" / "index.html")
+    return FileResponse(
+        BASE_DIR / "static" / "index.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+@app.get("/api/customer/{customer_id}")
+def get_customer(customer_id: str):
+    db = SessionLocal()
+    try:
+        customer = db.query(Customer).filter(
+            Customer.customer_id == customer_id
+        ).first()
+        if not customer:
+            raise HTTPException(status_code=404, detail="Customer not found")
+        return {"customer_id": customer.customer_id, "name": customer.name}
+    finally:
+        db.close()
 
 @app.get("/api/orders/{order_id}")
 def get_order(order_id: str):

@@ -2,20 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AI Customer Support</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;background:#f3f5f9;font-family:Arial,sans-serif;color:#172033}
-    .wrap{max-width:850px;margin:40px auto;padding:20px}.panel{background:white;border:1px solid #e3e7ef;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #1720330c}
-    header{padding:22px 25px;background:#172b4d;color:white}header h1{font-size:21px;margin:0 0 6px}header p{margin:0;color:#cbd5e1;font-size:13px}
-    #messages{height:440px;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
-    .msg{max-width:82%;padding:12px 15px;border-radius:13px;line-height:1.45;font-size:14px;white-space:pre-wrap}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:#f3f5f9;font-family:Arial,sans-serif;color:#172033;overflow:hidden}
+    .wrap{width:100%;max-width:430px;height:calc(100vh - 40px);max-height:900px;margin:20px auto}
+    .panel{height:100%;min-height:0;display:flex;flex-direction:column;background:white;border:1px solid #e3e7ef;border-radius:26px;overflow:hidden;box-shadow:0 8px 30px #1720330c}
+    header{flex:0 0 auto;padding:22px 24px;background:#172b4d;color:white}
+    header h1{font-size:21px;margin:0 0 6px}
+    header p{margin:0;color:#cbd5e1;font-size:13px}
+    #messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:20px;display:flex;flex-direction:column;gap:14px}
+    .msg{max-width:88%;padding:12px 15px;border-radius:13px;line-height:1.45;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
     .user{align-self:flex-end;background:#dceafe}.bot{align-self:flex-start;background:#f0f2f6}
-    form{display:flex;gap:10px;padding:16px;border-top:1px solid #e8ebf1}
-    input{flex:1;padding:13px;border:1px solid #ccd3df;border-radius:9px;font-size:14px}
-    button{border:0;background:#2563eb;color:white;padding:0 22px;border-radius:9px;font-weight:600;cursor:pointer}
-    button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:#64748b;padding:0 18px 16px}
+    form{flex:0 0 auto;display:flex;gap:10px;padding:12px 14px 8px;border-top:1px solid #e8ebf1;background:white}
+    input{flex:1;min-width:0;padding:12px;border:1px solid #ccd3df;border-radius:9px;font-size:16px}
+    button{flex:0 0 auto;min-height:44px;border:0;background:#2563eb;color:white;padding:0 18px;border-radius:9px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .hint{flex:0 0 auto;font-size:12px;color:#64748b;padding:2px 18px max(12px,env(safe-area-inset-bottom));background:white}
     .meta{font-size:11px;color:#64748b;margin-top:5px}
+    @media(max-width:520px){
+      .wrap{width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0}
+      .panel{border:0;border-radius:0;box-shadow:none}
+      header{padding: max(22px,env(safe-area-inset-top)) 20px 18px}
+      #messages{padding:18px 14px}
+      form{padding:10px 12px 6px}
+      .hint{padding-right:14px;padding-left:14px}
+    }
   </style>
 </head>
 <body>
@@ -23,7 +37,7 @@
   <div class="panel">
     <header><h1>AI Customer Support</h1><p>Hybrid AI agent · Automated support workflows</p></header>
     <div id="messages">
-      <div class="msg bot">Hello! I'm your customer support assistant. I can help with order tracking, delivery, payments, refunds, and product issues.<div class="meta">Customer Name: Ram </div></div>
+      <div class="msg bot">Hello! I'm your customer support assistant. I can help with order tracking, delivery, payments, refunds, and product issues.<div class="meta" id="customer-name">Loading customer...</div></div>
     </div>
     <form id="chat-form">
       <input id="message" placeholder="Describe your issue..." autocomplete="off" required />
@@ -35,6 +49,18 @@
 <script>
 const form=document.getElementById('chat-form'), input=document.getElementById('message');
 const messages=document.getElementById('messages'), send=document.getElementById('send');
+async function updateCustomerName(){
+  try{
+    const response=await fetch('/api/customer/CUST-1001',{cache:'no-store'});
+    if(!response.ok)throw new Error('Customer not found');
+    const customer=await response.json();
+    document.getElementById('customer-name').textContent=`Customer Name: ${customer.name}`;
+  }catch(error){
+    document.getElementById('customer-name').textContent='Customer unavailable';
+  }
+}
+updateCustomerName();
+setInterval(updateCustomerName,5000);
 function add(text,role,meta=''){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;el.appendChild(m)}messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
 form.addEventListener('submit',async e=>{
   e.preventDefault();const message=input.value.trim();if(!message)return;
